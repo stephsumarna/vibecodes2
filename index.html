@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mx. Paradox’s Study Parlor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@1,600&family=Special+Elite&display=swap" rel="stylesheet">
+    <!-- Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #120a0a;
+            --accent-gold: #d4af37;
+            --cozy-orange: #ff7b00;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--accent-gold);
+            font-family: 'Crimson Text', serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-image: radial-gradient(circle, #221111 0%, #120a0a 100%);
+            overflow-x: hidden;
+        }
+        #stage {
+            border: 3px double var(--accent-gold);
+            padding: 40px;
+            background: rgba(20, 10, 10, 0.9);
+            box-shadow: 0 0 60px rgba(0,0,0,1);
+            max-width: 700px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+        }
+        h1 { font-family: 'Special Elite', cursive; font-size: 2.2rem; margin-bottom: 10px; text-shadow: 2px 2px #000; }
+        #dialogue { font-style: italic; font-size: 1.2rem; margin: 20px 0; color: #f0e68c; min-height: 80px; line-height: 1.4; display: flex; align-items: center; justify-content: center; }
+        
+        .input-group { margin-bottom: 30px; }
+        input[type="text"] {
+            background: rgba(255,255,255,0.05);
+            border: none;
+            border-bottom: 2px solid var(--accent-gold);
+            color: white;
+            padding: 10px;
+            width: 60%;
+            font-size: 1.1rem;
+            outline: none;
+            text-align: center;
+        }
+
+        .btn {
+            background: transparent;
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            padding: 15px 20px;
+            cursor: pointer;
+            font-family: 'Special Elite', cursive;
+            transition: 0.3s;
+            margin: 10px;
+            display: inline-block;
+            min-width: 280px;
+            vertical-align: top;
+        }
+        .btn:hover { background: var(--accent-gold); color: var(--bg-color); box-shadow: 0 0 15px var(--accent-gold); }
+        .btn small { display: block; font-family: 'Crimson Text'; font-style: italic; font-size: 0.85rem; opacity: 0.9; margin-top: 5px; color: #fff; }
+
+        .panic-btn { border-color: #ff4444; color: #ff4444; }
+        .panic-btn:hover { background: #ff4444; color: white; box-shadow: 0 0 15px #ff4444; }
+
+        #ritual-steps { text-align: left; margin-top: 20px; border-top: 1px solid rgba(212, 175, 55, 0.3); padding-top: 20px; }
+        .step { opacity: 0; transform: translateY(10px); transition: 0.8s all ease-out; margin-bottom: 12px; padding: 12px; background: rgba(255, 255, 255, 0.03); border-left: 3px solid var(--accent-gold); }
+        .step.visible { opacity: 1; transform: translateY(0); }
+        .step-title { font-weight: bold; color: var(--cozy-orange); display: block; margin-bottom: 4px; font-size: 1.1rem; }
+
+        .music-note { position: absolute; top: 10px; right: 10px; font-size: 0.8rem; opacity: 0.5; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="stage">
+        <div class="music-note" onclick="toggleMusic()">🎵 Audio is Auto-On</div>
+        <h1>Mx. Paradox’s Study Parlor</h1>
+        <p id="dialogue">"Welcome to the void. Type your project name below and I shall translate the chaos into a ritual path."</p>
+        
+        <div class="input-group">
+            <input type="text" id="taskInput" placeholder="Enter Project Name (e.g. History Lab)">
+            <button class="btn" style="min-width: 100px;" onclick="decipherTask()">Decipher</button>
+        </div>
+
+        <div class="button-container">
+            <button class="btn" onclick="spinWheel()">
+                CONSULT THE FATES
+                <small>Assign a job to a group member</small>
+            </button>
+
+            <button class="btn panic-btn" onclick="panicMode()">
+                I AM OVERWHELMED
+                <small>Receive a dramatic pep talk</small>
+            </button>
+        </div>
+        
+        <div id="ritual-steps"></div>
+    </div>
+
+    <!-- Background Music -->
+    <audio id="bgMusic" loop>
+        <source src="https://www.chosic.com/wp-content/uploads/2021/04/The-Dark-Cathedral.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const dialogue = document.getElementById('dialogue');
+        const ritualSteps = document.getElementById('ritual-steps');
+        const music = document.getElementById('bgMusic');
+
+        const pepTalks = [
+            "Your brain is a galaxy, and even galaxies have black holes. Breathe, little star. This project is just dust.",
+            "The grades are temporary illusions. Your brilliance is eternal. Go drink some water and return with fire.",
+            "Even the great library of Alexandria wasn't built in a single night. You are doing enough. You are doing well.",
+            "The chaos is merely your imagination being too loud. Quiet it with a deep breath and a cozy blanket.",
+            "Mx. Paradox sees your effort. It is enough. The stars don't care about your font choice, and neither should your heart.",
+            "If you fail today, the sun will still rise. But you won't fail. You'll just make a slightly messy masterpiece."
+        ];
+
+        const roles = [
+            { name: "The Slide Sorcerer", duty: "Responsible for the Slide Deck design. You weave the visual spells." },
+            { name: "The Grammar Ghost", duty: "Responsible for Proofreading. You haunt the document, fixing every typo." },
+            { name: "The Research Relic", duty: "Responsible for Finding Sources. You dig into the old world for truth." },
+            { name: "The Herald of Doom", duty: "Responsible for Presenting. You shall speak the words to the class." },
+            { name: "The Time Warden", duty: "Responsible for Deadlines. You keep the group from drifting into the abyss." }
+        ];
+
+        function toggleMusic() {
+            if (music.paused) music.play();
+            else music.pause();
+        }
+
+        function decipherTask() {
+            const input = document.getElementById('taskInput').value;
+            if (!input) {
+                dialogue.innerText = '"You must name the beast before I can tame it. Enter a project name."';
+                return;
+            }
+            if (music.paused) music.play();
+            
+            ritualSteps.innerHTML = "";
+            dialogue.innerText = '"I am peering into the void... here is your ritual path for ' + input + '."';
+
+            const steps = [
+                { t: "The Skeleton", d: "List the 5 main things you need to say. Don't write sentences, just labels." },
+                { t: "The Scavenger Hunt", d: "Find two images and one reliable source that feel important." },
+                { t: "The Rough Incantation", d: "Write a bad first draft. Let it be ugly. Let it be chaotic. Just get it down." },
+                { t: "The Final Seal", d: "Check the instructions one last time. Does it match the teacher's vision?" }
+            ];
+
+            steps.forEach((step, index) => {
+                setTimeout(() => {
+                    const div = document.createElement('div');
+                    div.className = 'step';
+                    div.innerHTML = `<span class="step-title">Ritual ${index + 1}: ${step.t}</span>${step.d}`;
+                    ritualSteps.appendChild(div);
+                    setTimeout(() => div.classList.add('visible'), 50);
+                }, index * 800);
+            });
+        }
+
+        function spinWheel() {
+            if (music.paused) music.play();
+            const role = roles[Math.floor(Math.random() * roles.length)];
+            dialogue.innerHTML = `Mx. Paradox points a bony finger:<br><strong>"${role.name}"</strong><br><small style="color:white; font-style:normal;">Duty: ${role.duty}</small>`;
+            confetti({ particleCount: 100, spread: 70, colors: ['#d4af37', '#ffffff', '#ff7b00'] });
+        }
+
+        function panicMode() {
+            if (music.paused) music.play();
+            const talk = pepTalks[Math.floor(Math.random() * pepTalks.length)];
+            dialogue.innerText = talk;
+            
+            var end = Date.now() + (3 * 1000);
+            (function frame() {
+                confetti({ particleCount: 2, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#ff7b00', '#d4af37'] });
+                confetti({ particleCount: 2, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#ff7b00', '#d4af37'] });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+    </script>
+</body>
+</html>
